@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Gastos — ingreso reinicia restante</title>
+    <style>
+      :root {
+        --bg: #f7f7f8;
+        --card: #fff;
+        --muted: #666;
+        --accent: #0b84ff;
+      }
+      body {
+        font-family: system-ui, Segoe UI, Roboto, -apple-system, Helvetica,
+          Arial;
+        margin: 12px;
+        background: var(--bg);
+        color: #111;
+      }
+      h1 {
+        font-size: 1.1rem;
+        margin: 6px 0;
+      }
+      .topbar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .card {
+        background: var(--card);
+        border-radius: 10px;
+        padding: 12px;
+        margin: 8px 0;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      }
+      .big {
+        font-size: 1.4rem;
+        font-weight: 800;
+      }
+      .small {
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        font-size: 0.85rem;
+        margin-top: 8px;
+      }
+      input,
+      select,
+      textarea,
+      button {
+        font-family: inherit;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 8px;
+        margin-top: 6px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        box-sizing: border-box;
+      }
+      button {
+        padding: 10px;
+        border-radius: 8px;
+        border: 0;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-ghost {
+        background: #eee;
+        color: #111;
+        font-weight: 700;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .col-1 {
+        grid-column: 1/-1;
+      }
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .balance {
+        font-weight: 800;
+      }
+      .tx-list {
+        max-height: 220px;
+        overflow: auto;
+        margin-top: 8px;
+        border-top: 1px dashed #eee;
+        padding-top: 8px;
+      }
+      .tx {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        border-bottom: 1px solid #fafafa;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .small-btn {
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 0;
+        background: #f0f4ff;
+        color: #0b4fcc;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .danger {
+        color: #d00;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+      }
+      .flex {
+        display: flex;
+        gap: 8px;
+      }
+      footer {
+        margin-top: 12px;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      @media (max-width: 640px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Gastos — ingreso reinicia restante</h1>
+
+    <div class="card topbar">
+      <div>
+        <div class="small">Ingreso mensual (valor único)</div>
+        <div class="big" id="incomeDisplay">€ 0.00</div>
+        <div class="small muted" id="remainingDisplay">Restante: € 0.00</div>
+      </div>
+      <div style="min-width: 200px">
+        <label
+          >Escribe el ingreso y pulsa
+          <strong>Fijar ingreso</strong> (sobrescribe y reinicia el
+          Restante)</label
+        >
+        <input id="incomeInput" type="number" step="0.01" placeholder="1050" />
+        <div style="display: flex; gap: 8px; margin-top: 8px">
+          <button id="setIncomeBtn">Fijar ingreso</button>
+          <button class="btn-ghost" id="resetBtn">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Ahorrado -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <div class="small">Ahorrado</div>
+            <div class="balance" id="bal_saved">€ 0.00</div>
+          </div>
+          <div class="small muted" id="saved_count">0 ops</div>
+        </div>
+
+        <label>Cantidad</label>
+        <input id="saved_amount" type="number" step="0.01" placeholder="50" />
+
+        <label>Operación</label>
+        <select id="saved_type">
+          <option value="+">Ingresar (añadir a ahorros)</option>
+          <option value="-">Gastar (restar a ahorros)</option>
+        </select>
+
+        <label>Descripción</label>
+        <input id="saved_note" placeholder="Descripción..." />
+
+        <div class="controls">
+          <button id="saved_add">OK</button>
+          <button class="btn-ghost" id="saved_clear">Limpiar</button>
+        </div>
+
+        <div class="tx-list" id="list_saved"></div>
+      </div>
+
+      <!-- Caprichos -->
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <div class="small">Caprichos</div>
+            <div class="balance" id="bal_treats">€ 0.00</div>
+          </div>
+          <div class="small muted" id="treats_count">0 ops</div>
+        </div>
+
+        <label>Cantidad</label>
+        <input id="treats_amount" type="number" step="0.01" placeholder="20" />
+
+        <label>Operación</label>
+        <select id="treats_type">
+          <option value="-">Gastar (comprar algo — resta del cajetín)</option>
+          <option value="+">Añadir (recargar caprichos)</option>
+        </select>
+
+        <label>Descripción</label>
+        <input id="treats_note" placeholder="Descripción..." />
+
+        <div class="controls">
+          <button id="treats_add">OK</button>
+          <button class="btn-ghost" id="treats_clear">Limpiar</button>
+        </div>
+
+        <div class="tx-list" id="list_treats"></div>
+      </div>
+
+      <!-- Otros -->
+      <div class="card col-1">
+        <div class="section-head">
+          <div>
+            <div class="small">Otros</div>
+            <div class="balance" id="bal_others">€ 0.00</div>
+          </div>
+          <div class="small muted" id="others_count">0 ops</div>
+        </div>
+
+        <label>Cantidad</label>
+        <input id="others_amount" type="number" step="0.01" placeholder="10" />
+
+        <label>Operación</label>
+        <select id="others_type">
+          <option value="-">Gastar</option>
+          <option value="+">Añadir</option>
+        </select>
+
+        <label>Descripción</label>
+        <input id="others_note" placeholder="Descripción..." />
+
+        <div style="display: flex; gap: 8px; margin-top: 8px">
+          <button id="others_add">OK</button>
+          <button class="btn-ghost" id="others_clear">Limpiar</button>
+          <button
+            class="small-btn"
+            id="setBalancesBtn"
+            title="Establecer saldos manualmente"
+          >
+            Set saldos
+          </button>
+        </div>
+
+        <div class="tx-list" id="list_others"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div
+        style="
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        "
+      >
+        <div>
+          <div class="small">Totales</div>
+          <div>
+            <strong id="sumDisplay">€ 0.00</strong> —
+            <span class="small muted">suma de los apartados</span>
+          </div>
+        </div>
+        <div style="text-align: right">
+          <div class="small muted">
+            Operaciones totales: <span id="ops_total">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap">
+        <button class="btn-ghost" id="exportBtn">Exportar JSON</button>
+        <button class="btn-ghost" id="exportCSV">Exportar CSV</button>
+        <label
+          class="btn-ghost"
+          style="padding: 10px; border-radius: 8px; cursor: pointer"
+        >
+          Importar
+          <input
+            type="file"
+            id="importFile"
+            accept=".json"
+            style="display: none"
+          />
+        </label>
+        <button class="small-btn" id="backupBtn">Backup rápido</button>
+        <button class="small-btn" id="clearAll">Borrar todo</button>
+      </div>
+    </div>
+
+    <footer class="small muted">
+      Nota: todo se guarda en el navegador (local). Haz backups JSON si cambias
+      de teléfono.
+    </footer>
+
+    <script>
+      /* --- almacenamiento --- */
+      const KEY = "gastos_dividido_chapucera_v3";
+
+      /* estructura:
+{
+  income: number,
+  available: number,   // RESTANTE actual (se reinicia al fijar ingreso)
+  balances: { saved, treats, others },
+  txs: { saved:[], treats:[], others:[] }
+}
+*/
+      let state = JSON.parse(localStorage.getItem(KEY) || "null") || {
+        income: 0,
+        available: 0,
+        balances: { saved: 0, treats: 0, others: 0 },
+        txs: { saved: [], treats: [], others: [] },
+      };
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      function saveState() {
+        localStorage.setItem(KEY, JSON.stringify(state));
+        render();
+      }
+
+      /* DOM refs */
+      const incomeDisplay = document.getElementById("incomeDisplay");
+      const remainingDisplay = document.getElementById("remainingDisplay");
+      const incomeInput = document.getElementById("incomeInput");
+      const setIncomeBtn = document.getElementById("setIncomeBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const bal_saved = document.getElementById("bal_saved");
+      const bal_treats = document.getElementById("bal_treats");
+      const bal_others = document.getElementById("bal_others");
+      const saved_count = document.getElementById("saved_count");
+      const treats_count = document.getElementById("treats_count");
+      const others_count = document.getElementById("others_count");
+
+      const list_saved = document.getElementById("list_saved");
+      const list_treats = document.getElementById("list_treats");
+      const list_others = document.getElementById("list_others");
+
+      const saved_amount = document.getElementById("saved_amount");
+      const saved_type = document.getElementById("saved_type");
+      const saved_note = document.getElementById("saved_note");
+      const saved_add = document.getElementById("saved_add");
+      const saved_clear = document.getElementById("saved_clear");
+
+      const treats_amount = document.getElementById("treats_amount");
+      const treats_type = document.getElementById("treats_type");
+      const treats_note = document.getElementById("treats_note");
+      const treats_add = document.getElementById("treats_add");
+      const treats_clear = document.getElementById("treats_clear");
+
+      const others_amount = document.getElementById("others_amount");
+      const others_type = document.getElementById("others_type");
+      const others_note = document.getElementById("others_note");
+      const others_add = document.getElementById("others_add");
+      const others_clear = document.getElementById("others_clear");
+      const setBalancesBtn = document.getElementById("setBalancesBtn");
+
+      const sumDisplay = document.getElementById("sumDisplay");
+      const ops_total = document.getElementById("ops_total");
+
+      const exportBtn = document.getElementById("exportBtn");
+      const exportCSV = document.getElementById("exportCSV");
+      const importFile = document.getElementById("importFile");
+      const backupBtn = document.getElementById("backupBtn");
+      const clearAll = document.getElementById("clearAll");
+
+      function fmt(n) {
+        return "€ " + Number(n || 0).toFixed(2);
+      }
+
+      function calcSum() {
+        return (
+          Number(state.balances.saved || 0) +
+          Number(state.balances.treats || 0) +
+          Number(state.balances.others || 0)
+        );
+      }
+      function calcRemaining() {
+        return Number(state.available || 0);
+      }
+
+      function renderList(section) {
+        const arr = state.txs[section] || [];
+        return (
+          arr
+            .slice()
+            .reverse()
+            .map((t) => {
+              const sign = t.sign > 0 ? "+" : "-";
+              const amt = t.amount;
+              return `
+      <div class="tx">
+        <div>
+          <div><strong>${sign}${fmt(amt)}</strong> <span class="small muted">${
+                t.note || ""
+              }</span></div>
+          <div class="small muted">${t.date}</div>
+        </div>
+        <div>
+          <button class="danger" data-section="${section}" data-id="${
+                t.id
+              }">×</button>
+        </div>
+      </div>
+    `;
+            })
+            .join("") || '<div class="small muted">Sin operaciones</div>'
+        );
+      }
+
+      function render() {
+        incomeDisplay.textContent = fmt(state.income || 0);
+        bal_saved.textContent = fmt(state.balances.saved || 0);
+        bal_treats.textContent = fmt(state.balances.treats || 0);
+        bal_others.textContent = fmt(state.balances.others || 0);
+        remainingDisplay.textContent = "Restante: " + fmt(calcRemaining());
+        sumDisplay.textContent = fmt(calcSum());
+        saved_count.textContent = (state.txs.saved.length || 0) + " ops";
+        treats_count.textContent = (state.txs.treats.length || 0) + " ops";
+        others_count.textContent = (state.txs.others.length || 0) + " ops";
+        list_saved.innerHTML = renderList("saved");
+        list_treats.innerHTML = renderList("treats");
+        list_others.innerHTML = renderList("others");
+        const totalOps =
+          (state.txs.saved.length || 0) +
+          (state.txs.treats.length || 0) +
+          (state.txs.others.length || 0);
+        ops_total.textContent = totalOps;
+        localStorage.setItem(KEY, JSON.stringify(state));
+      }
+
+      /* --- tx handling ---
+   Behavior: delta = sign * amount
+   - balances[section] += delta
+   - available -= delta  (porque si delta positivo significa "reservas" que consumen disponible;
+                        si delta negativo (gasto o retirada) entonces available aumenta)
+*/
+      function addTx(section, sign, amount, note) {
+        amount = Number(amount || 0);
+        if (!amount || isNaN(amount)) {
+          alert("Cantidad no válida");
+          return;
+        }
+        const tx = {
+          id: uid(),
+          sign: sign > 0 ? 1 : -1,
+          amount: Math.abs(amount),
+          note: note || "",
+          date: new Date().toISOString().slice(0, 10),
+        };
+        state.txs[section].push(tx);
+        const delta = tx.sign * tx.amount;
+        // aplicar al balance del apartado
+        if (section === "saved")
+          state.balances.saved = Number((state.balances.saved || 0) + delta);
+        if (section === "treats")
+          state.balances.treats = Number((state.balances.treats || 0) + delta);
+        if (section === "others")
+          state.balances.others = Number((state.balances.others || 0) + delta);
+        // ajustar disponible: restar delta (ver explicación arriba)
+        state.available = Number((state.available || 0) - delta);
+        saveState();
+      }
+
+      /* eliminar tx (revierte balances y disponible) */
+      document.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-section]");
+        if (!btn) return;
+        const section = btn.getAttribute("data-section");
+        const id = btn.getAttribute("data-id");
+        if (!confirm("Borrar operación?")) return;
+        const arr = state.txs[section];
+        const idx = arr.findIndex((x) => x.id === id);
+        if (idx >= 0) {
+          const tx = arr.splice(idx, 1)[0];
+          const delta = tx.sign * tx.amount;
+          if (section === "saved")
+            state.balances.saved = Number((state.balances.saved || 0) - delta);
+          if (section === "treats")
+            state.balances.treats = Number(
+              (state.balances.treats || 0) - delta
+            );
+          if (section === "others")
+            state.balances.others = Number(
+              (state.balances.others || 0) - delta
+            );
+          // revertir disponible
+          state.available = Number((state.available || 0) + delta);
+          saveState();
+        }
+      });
+
+      /* botones */
+      saved_add.addEventListener("click", () => {
+        addTx(
+          "saved",
+          saved_type.value === "+" ? 1 : -1,
+          saved_amount.value,
+          saved_note.value
+        );
+        saved_amount.value = "";
+        saved_note.value = "";
+      });
+      treats_add.addEventListener("click", () => {
+        addTx(
+          "treats",
+          treats_type.value === "+" ? 1 : -1,
+          treats_amount.value,
+          treats_note.value
+        );
+        treats_amount.value = "";
+        treats_note.value = "";
+      });
+      others_add.addEventListener("click", () => {
+        addTx(
+          "others",
+          others_type.value === "+" ? 1 : -1,
+          others_amount.value,
+          others_note.value
+        );
+        others_amount.value = "";
+        others_note.value = "";
+      });
+
+      /* clears */
+      saved_clear.addEventListener("click", () => {
+        saved_amount.value = "";
+        saved_note.value = "";
+        saved_type.value = "+";
+      });
+      treats_clear.addEventListener("click", () => {
+        treats_amount.value = "";
+        treats_note.value = "";
+        treats_type.value = "-";
+      });
+      others_clear.addEventListener("click", () => {
+        others_amount.value = "";
+        others_note.value = "";
+        others_type.value = "-";
+      });
+
+      /* set income: REEMPLAZAR y REINICIAR disponible */
+      setIncomeBtn.addEventListener("click", () => {
+        const v = Number(incomeInput.value || 0);
+        if (isNaN(v) || v < 0) {
+          alert("Ingreso no válido");
+          return;
+        }
+        if (
+          !confirm(
+            `Fijar ingreso mensual a ${fmt(v)} y reiniciar Restante a ${fmt(
+              v
+            )}?`
+          )
+        )
+          return;
+        state.income = v;
+        state.available = v; // <-- aquí se reinicia el Restante al ingreso
+        saveState();
+        incomeInput.value = "";
+      });
+
+      /* reset / borrar todo */
+      resetBtn.addEventListener("click", () => {
+        if (
+          !confirm(
+            "¿Restablecer todo a cero? (no se podrán recuperar los datos salvo exportes)"
+          )
+        )
+          return;
+        state = {
+          income: 0,
+          available: 0,
+          balances: { saved: 0, treats: 0, others: 0 },
+          txs: { saved: [], treats: [], others: [] },
+        };
+        saveState();
+      });
+
+      /* set saldos manualmente (no cambia available automáticamente) */
+      setBalancesBtn.addEventListener("click", () => {
+        const s = prompt(
+          "Introduce saldos separados por comas: ahorrado,caprichos,otros\nEjemplo: 600,150,250",
+          `${state.balances.saved || 0},${state.balances.treats || 0},${
+            state.balances.others || 0
+          }`
+        );
+        if (!s) return;
+        const parts = s.split(",").map((x) => Number((x || "0").trim()));
+        if (parts.length < 3 || parts.some((x) => isNaN(x))) {
+          alert("Formato inválido");
+          return;
+        }
+        state.balances.saved = parts[0];
+        state.balances.treats = parts[1];
+        state.balances.others = parts[2];
+        saveState();
+      });
+
+      /* export/import */
+      exportBtn.addEventListener("click", () => {
+        const data = JSON.stringify(state, null, 2);
+        const blob = new Blob([data], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "gastos_dividido_v3_backup.json";
+        a.click();
+      });
+
+      exportCSV.addEventListener("click", () => {
+        const rows = [];
+        ["saved", "treats", "others"].forEach((section) => {
+          (state.txs[section] || []).forEach((t) => {
+            rows.push(
+              [
+                section,
+                t.id,
+                t.sign,
+                t.amount,
+                (t.note || "").replace(/\n/g, " "),
+                t.date,
+              ]
+                .map((s) => JSON.stringify(String(s || "")))
+                .join(",")
+            );
+          });
+        });
+        if (rows.length === 0) {
+          alert("No hay operaciones");
+          return;
+        }
+        const csv = ["section,id,sign,amount,note,date"]
+          .concat(rows)
+          .join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "gastos_dividido_v3.csv";
+        a.click();
+      });
+
+      importFile.addEventListener("change", (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (!imported || typeof imported !== "object") {
+              alert("JSON inválido");
+              return;
+            }
+            state = imported;
+            if (typeof state.available === "undefined")
+              state.available = state.income || 0;
+            if (!state.txs) state.txs = { saved: [], treats: [], others: [] };
+            if (!state.balances)
+              state.balances = { saved: 0, treats: 0, others: 0 };
+            if (!state.income) state.income = 0;
+            saveState();
+            alert("Importado OK");
+          } catch (err) {
+            alert("Error importando: " + err.message);
+          }
+        };
+        reader.readAsText(f);
+        e.target.value = "";
+      });
+
+      /* quick backup */
+      backupBtn.addEventListener("click", () => {
+        const data = JSON.stringify(state, null, 2);
+        const blob = new Blob([data], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "gastos_dividido_v3_quickbackup.json";
+        a.click();
+      });
+
+      /* borrar todo */
+      clearAll.addEventListener("click", () => {
+        if (!confirm("Borrar TODO (operaciones, saldos e ingreso)?")) return;
+        localStorage.removeItem(KEY);
+        state = {
+          income: 0,
+          available: 0,
+          balances: { saved: 0, treats: 0, others: 0 },
+          txs: { saved: [], treats: [], others: [] },
+        };
+        render();
+      });
+
+      /* inicial */
+      render();
+    </script>
+  </body>
+</html>
